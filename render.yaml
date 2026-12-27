@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: blank-smoke-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm install --omit=dev && npm test
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blank-smoke-db
+          property: connectionString
+
+databases:
+  - name: blank-smoke-db
+    plan: free
+    region: frankfurt
+    databaseName: smoke
+    ipAllowList: []
