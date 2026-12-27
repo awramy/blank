@@ -1,0 +1,26 @@
+name: Render API smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify public API and database migrations
+        run: |
+          set -euo pipefail
+          base=https://blank-smoke-web-rkk6.onrender.com
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 60 "$base/health" -o health.json && jq -e '.api == "ok" and .database == "ok" and ([.migrations[].version] | contains([1,2]))' health.json; then
+              curl -fsS --max-time 60 "$base/api/status" | jq -e '.api == "ok" and .database == "ok" and ([.migrations[].version] | contains([1,2]))'
+              curl -fsS --max-time 60 "$base/" -o index.html
+              test -s index.html
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
