@@ -12,6 +12,8 @@ async function migrate() {
     await client.query('SELECT pg_advisory_xact_lock(573829104)');
     await client.query('CREATE TABLE IF NOT EXISTS smoke_migrations (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     await client.query('INSERT INTO smoke_migrations (version) VALUES (1) ON CONFLICT DO NOTHING');
+    await client.query('CREATE TABLE IF NOT EXISTS smoke_deploys (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now())');
+    await client.query('INSERT INTO smoke_migrations (version) VALUES (2) ON CONFLICT DO NOTHING');
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -44,7 +46,7 @@ async function start() {
     }
     return json(res, 404, {error: 'Not found'});
   });
-  server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => console.log('Smoke test listening; migration applied'));
+  server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => console.log('Smoke test listening; migrations 1 and 2 applied'));
   process.on('SIGTERM', () => server.close(() => pool.end().then(() => process.exit(0))));
 }
 
